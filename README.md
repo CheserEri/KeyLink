@@ -38,6 +38,7 @@
 | iPadOS / macOS | 理论支持 | 理论支持 | 未实测 |
 
 - 需要 **Android 9（API 28）** 及以上，且系统支持 `BluetoothHidDevice`（绝大多数带蓝牙的设备都支持）
+- Android 12 及以上首次启动需要授予「附近的设备」权限（`BLUETOOTH_CONNECT` / `BLUETOOTH_ADVERTISE`），拒绝会无法注册键盘
 - 中文输入不经过手机：HID 只输入英文字符，中文由被控设备自己的输入法选词
 - 滚轮按 1 = 一档发送（Android / iPadOS 语义）；部分 Windows 应用可能需要更大步进
 

@@ -20,7 +20,6 @@ import android.os.IBinder;
 import android.os.Looper;
 
 import java.util.Set;
-import java.util.concurrent.Executor;
 
 /** 把本机注册成蓝牙 HID 键盘，并与已配对的电脑建立连接、下发按键。 */
 public class HidService extends Service {
@@ -75,12 +74,6 @@ public class HidService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final java.util.concurrent.ExecutorService keyQueue =
             java.util.concurrent.Executors.newSingleThreadExecutor();
-    private final Executor executor = new Executor() {
-        @Override
-        public void execute(Runnable r) {
-            r.run();
-        }
-    };
 
     private final BluetoothProfile.ServiceListener profileListener = new BluetoothProfile.ServiceListener() {
         @Override
@@ -177,7 +170,11 @@ public class HidService extends Service {
         super.onCreate();
         instance = this;
         prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        startForeground(NOTIFY_ID, buildNotification());
+        try {
+            startForeground(NOTIFY_ID, buildNotification());
+        } catch (Throwable t) {
+            lastError = "前台服务启动失败: " + t.getMessage();
+        }
         initBluetooth();
     }
 
@@ -209,18 +206,29 @@ public class HidService extends Service {
     }
 
     private void initBluetooth() {
-        BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
-        adapter = bm == null ? null : bm.getAdapter();
-        if (adapter == null) {
-            lastError = "没有蓝牙";
-            return;
+        try {
+            BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+            adapter = bm == null ? null : bm.getAdapter();
+            if (adapter == null) {
+                lastError = "没有蓝牙";
+                return;
+            }
+            bluetoothOn = adapter.isEnabled();
+            if (!bluetoothOn) {
+                lastError = "蓝牙未开启";
+                return;
+            }
+            adapter.getProfileProxy(this, profileListener, BluetoothProfile.HID_DEVICE);
+        } catch (SecurityException e) {
+            lastError = "缺少蓝牙权限，请在系统设置里允许";
+            android.util.Log.e("KeyLink", "initBluetooth 权限失败, connect="
+                    + (Build.VERSION.SDK_INT < 31 || checkSelfPermission(
+                    android.Manifest.permission.BLUETOOTH_CONNECT)
+                    == android.content.pm.PackageManager.PERMISSION_GRANTED), e);
+        } catch (Throwable t) {
+            lastError = "蓝牙不可用: " + t;
+            Ui.err("初始化蓝牙失败: " + t);
         }
-        bluetoothOn = adapter.isEnabled();
-        if (!bluetoothOn) {
-            lastError = "蓝牙未开启";
-            return;
-        }
-        adapter.getProfileProxy(this, profileListener, BluetoothProfile.HID_DEVICE);
     }
 
     private void registerApp() {
@@ -228,9 +236,11 @@ public class HidService extends Service {
                 "KeyLink Keyboard", "KeyLink HID keyboard + touchpad", "KeyLink",
                 BluetoothHidDevice.SUBCLASS1_COMBO, HID_DESCRIPTOR);
         try {
-            hid.registerApp(sdp, null, null, executor, callback);
+            // 必须用主线程 Executor：内联 Executor 在 Android 14+ 上收不到注册回调
+            hid.registerApp(sdp, null, null, getMainExecutor(), callback);
         } catch (Throwable t) {
             lastError = "注册失败: " + t;
+            android.util.Log.e("KeyLink", "registerApp 失败", t);
         }
     }
 
@@ -242,7 +252,7 @@ public class HidService extends Service {
         if (addr == null) {
             return;
         }
-        for (BluetoothDevice d : adapter.getBondedDevices()) {
+        for (BluetoothDevice d : bonded()) {
             if (d.getAddress().equals(addr)) {
                 wantConnect = true;
                 hid.connect(d);
@@ -250,6 +260,17 @@ public class HidService extends Service {
             }
         }
         lastError = "找不到上次的电脑，请点「连接电脑」重选";
+    }
+
+    /** 已配对设备；缺蓝牙权限时返回空集合而不是崩溃。 */
+    private Set<BluetoothDevice> bonded() {
+        try {
+            return adapter == null || adapter.getBondedDevices() == null
+                    ? java.util.Collections.<BluetoothDevice>emptySet()
+                    : adapter.getBondedDevices();
+        } catch (Throwable t) {
+            return java.util.Collections.emptySet();
+        }
     }
 
     private void scheduleRetry() {
@@ -265,7 +286,7 @@ public class HidService extends Service {
                 if (addr == null || adapter == null || hid == null || connected) {
                     return;
                 }
-                for (BluetoothDevice d : adapter.getBondedDevices()) {
+                for (BluetoothDevice d : bonded()) {
                     if (d.getAddress().equals(addr)) {
                         hid.connect(d);
                         return;

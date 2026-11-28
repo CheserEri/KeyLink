@@ -35,6 +35,9 @@ final class HidUi {
         if (HidService.registered) {
             return "未连接设备";
         }
+        if (!HidService.lastError.isEmpty()) {
+            return HidService.lastError;
+        }
         return "正在注册蓝牙键盘…";
     }
 
