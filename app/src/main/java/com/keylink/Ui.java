@@ -20,7 +20,7 @@ public final class Ui {
     static synchronized void bind(TextView tv) {
         view = tv;
         if (tv != null) {
-            tv.setText(SB.toString());
+            tv.setText(SB.length() == 0 ? "暂无日志" : SB.toString());
         }
     }
 

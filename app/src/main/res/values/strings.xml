@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KeyLink</string>
+    <string name="a11y_label">KeyLink 注入</string>
+    <string name="a11y_desc">把手机收到的文字写入当前输入框（KeyLink 接收端）</string>
+
+    <string name="tagline">手机当键盘 · 局域网直连</string>
+    <string name="role_hint">选择这台设备的角色</string>
+    <string name="role_kbd_title">这台当键盘</string>
+    <string name="role_kbd_desc">全屏键盘，敲的内容实时发到另一台手机</string>
+    <string name="role_rx_title">这台当接收端</string>
+    <string name="role_rx_desc">运行远程控制，把收到的文字填进输入框</string>
+    <string name="footer_hint">两台设备需要连接同一个 Wi-Fi，接收端需开启无障碍服务</string>
+
+    <string name="rx_title">接收端</string>
+    <string name="rx_status_idle">未启动</string>
+    <string name="rx_code_label">配对码</string>
+    <string name="rx_code_empty">— — — —</string>
+    <string name="rx_addr_label">本机地址</string>
+    <string name="rx_addr_empty">—</string>
+    <string name="rx_start">开始接收</string>
+    <string name="rx_stop">停止接收</string>
+    <string name="rx_a11y_title">无障碍服务</string>
+    <string name="rx_a11y_on">已开启，收到的文字会自动填入当前输入框</string>
+    <string name="rx_a11y_off">未开启，需开启后才能写入文字</string>
+    <string name="rx_a11y_open">去开启</string>
+    <string name="rx_log_title">运行日志</string>
+    <string name="rx_log_empty">暂无日志</string>
+    <string name="rx_hint">在键盘端输入这台手机上显示的配对码即可连接</string>
+
+    <string name="conn_title">连接接收端</string>
+    <string name="conn_hint">输入接收端手机上显示的配对码，或先搜索设备</string>
+    <string name="conn_ip">接收端 IP</string>
+    <string name="conn_code">4 位配对码</string>
+    <string name="conn_scan">搜索设备</string>
+    <string name="conn_connect">连接</string>
+    <string name="conn_scanning">搜索中…</string>
+    <string name="conn_empty">没有搜到设备，请确认两台设备在同一 Wi-Fi</string>
+    <string name="conn_fail">连接失败</string>
+    <string name="conn_bad_code">配对码不对</string>
+    <string name="conn_no_a11y">对方未开启无障碍</string>
+    <string name="conn_need_input">请先填写 IP 和配对码</string>
+
+    <string name="back">返回</string>
+</resources>

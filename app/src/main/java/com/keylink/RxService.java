@@ -95,6 +95,9 @@ public class RxService extends Service {
             if (!code.equals(given)) {
                 reply = "{\"ok\":false,\"reason\":\"bad_code\"}";
                 Ui.err("配对码错误，拒绝");
+            } else if (req.optBoolean("ping")) {
+                reply = "{\"ok\":true,\"reason\":null}";
+                Ui.log("配对码校验通过");
             } else if (text.isEmpty()) {
                 reply = "{\"ok\":false,\"reason\":\"empty\"}";
             } else if (!InjectA11y.ready()) {

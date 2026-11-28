@@ -52,14 +52,35 @@ public final class Lan {
 
     /** 发送一条文本，返回回执 JSON 字符串。 */
     public static String sendText(String ip, int port, String code, String text) {
-        Socket s = new Socket();
         try {
-            s.connect(new InetSocketAddress(ip, port), 4000);
-            s.setSoTimeout(8000);
             JSONObject req = new JSONObject();
             req.put("v", 1);
             req.put("code", code);
             req.put("text", text);
+            return exchange(ip, port, req, 8000);
+        } catch (Throwable t) {
+            return error(t);
+        }
+    }
+
+    /** 只校验配对码是否可用，不写入任何文字。 */
+    public static String ping(String ip, int port, String code) {
+        try {
+            JSONObject req = new JSONObject();
+            req.put("v", 1);
+            req.put("code", code);
+            req.put("ping", true);
+            return exchange(ip, port, req, 4000);
+        } catch (Throwable t) {
+            return error(t);
+        }
+    }
+
+    private static String exchange(String ip, int port, JSONObject req, int soTimeout) {
+        Socket s = new Socket();
+        try {
+            s.connect(new InetSocketAddress(ip, port), 4000);
+            s.setSoTimeout(soTimeout);
             BufferedWriter w = new BufferedWriter(new OutputStreamWriter(s.getOutputStream(), "UTF-8"));
             w.write(req.toString());
             w.write("\n");
@@ -68,13 +89,17 @@ public final class Lan {
             String line = r.readLine();
             return line == null ? "{\"ok\":false,\"reason\":\"no_reply\"}" : line;
         } catch (Throwable t) {
-            return "{\"ok\":false,\"reason\":\"" + t.getClass().getSimpleName() + "\"}";
+            return error(t);
         } finally {
             try {
                 s.close();
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    private static String error(Throwable t) {
+        return "{\"ok\":false,\"reason\":\"" + t.getClass().getSimpleName() + "\"}";
     }
 
     /** 广播搜索接收端，返回 ["ip 名称", ...]。 */

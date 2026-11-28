@@ -14,6 +14,7 @@ build/
 .vscode/
 *.iml
 local.properties
+.gradle/
 .screenshots/
 
 # 系统
