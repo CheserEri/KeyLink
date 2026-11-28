@@ -1,4 +1,4 @@
-package com.keylink.keyboard;
+package com.keylink;
 
 /** 把 WebView 键盘的按键 id 映射成 HID 用法码。 */
 public final class HidKeys {
@@ -31,6 +31,16 @@ public final class HidKeys {
             return 0x45;
         }
         switch (id) {
+            case "ctrl":
+                return 0xE0;
+            case "shift":
+                return 0xE1;
+            case "alt":
+                return 0xE2;
+            case "win":
+                return 0xE3;
+            case "caps":
+                return 0x39;
             case "esc":
                 return Keys.ESC;
             case "enter":

@@ -1,4 +1,4 @@
-package com.keylink.keyboard;
+package com.keylink;
 
 import java.util.HashMap;
 import java.util.Map;

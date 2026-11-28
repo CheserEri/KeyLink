@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 
     <application
         android:allowBackup="false"
@@ -12,8 +13,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.KeyLink"
-        android:usesCleartextTraffic="true">
+        android:theme="@style/Theme.KeyLink">
 
         <activity
             android:name=".MainActivity"
@@ -25,11 +25,6 @@
         </activity>
 
         <activity
-            android:name=".ReceiverActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
             android:name=".KeyboardActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="false"
@@ -39,29 +34,7 @@
             android:windowSoftInputMode="stateAlwaysHidden|adjustNothing" />
 
         <service
-            android:name=".RxService"
+            android:name=".HidService"
             android:exported="false" />
-
-        <service
-            android:name=".InjectA11y"
-            android:exported="true"
-            android:label="@string/a11y_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/a11y" />
-        </service>
-
-        <!-- 仅用于 adb 调试，详见 CmdRcvr 注释 -->
-        <receiver
-            android:name=".CmdRcvr"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.keylink.CMD" />
-            </intent-filter>
-        </receiver>
     </application>
 </manifest>

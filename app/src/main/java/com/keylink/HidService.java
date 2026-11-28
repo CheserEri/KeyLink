@@ -1,4 +1,4 @@
-package com.keylink.keyboard;
+package com.keylink;
 
 import android.annotation.SuppressLint;
 import android.app.Notification;
@@ -22,27 +22,40 @@ import android.os.Looper;
 import java.util.Set;
 import java.util.concurrent.Executor;
 
-/** 把手机注册成蓝牙 HID 键盘，并负责连接、断线重连和按键下发。 */
+/** 把本机注册成蓝牙 HID 键盘，并与已配对的电脑建立连接、下发按键。 */
 public class HidService extends Service {
 
-    static final String TAG = "KeyLinkKbd";
-    private static final int NOTIFY_ID = 1;
+    static final String TAG = "KeyLinkHid";
+    /** 与 RxService 的前台通知 id 区分开，否则两者会互相覆盖。 */
+    private static final int NOTIFY_ID = 2;
     private static final String PREFS = "keylink";
     private static final String KEY_LAST_HOST = "last_host";
 
-    /** 标准键盘描述符（Report ID = 1） */
-    private static final byte[] KEYBOARD_DESCRIPTOR = new byte[]{
+    /** 复合描述符：Report ID 1 = 键盘，Report ID 2 = 鼠标（触控板）。 */
+    private static final byte[] HID_DESCRIPTOR = new byte[]{
+            /* ---- 键盘 ---- */
             0x05, 0x01, 0x09, 0x06, (byte) 0xA1, 0x01, (byte) 0x85, 0x01,
             0x05, 0x07, 0x19, (byte) 0xE0, 0x29, (byte) 0xE7,
             0x15, 0x00, 0x25, 0x01, 0x75, 0x01, (byte) 0x95, 0x08, (byte) 0x81, 0x02,
             (byte) 0x95, 0x01, 0x75, 0x08, (byte) 0x81, 0x01,
             (byte) 0x95, 0x06, 0x75, 0x08, 0x15, 0x00, 0x25, 0x65, 0x05, 0x07,
-            0x19, 0x00, 0x29, 0x65, (byte) 0x81, 0x00, (byte) 0xC0
+            0x19, 0x00, 0x29, 0x65, (byte) 0x81, 0x00, (byte) 0xC0,
+            /* ---- 鼠标：按键 3 位 + 5 位保留 + X/Y/滚轮 ---- */
+            0x05, 0x01, 0x09, 0x02, (byte) 0xA1, 0x01, (byte) 0x85, 0x02,
+            0x09, 0x01, (byte) 0xA1, 0x00,
+            0x05, 0x09, 0x19, 0x01, 0x29, 0x03,
+            0x15, 0x00, 0x25, 0x01, 0x75, 0x01, (byte) 0x95, 0x03, (byte) 0x81, 0x02,
+            (byte) 0x95, 0x01, 0x75, 0x05, (byte) 0x81, 0x03,
+            0x05, 0x01, 0x09, 0x30, 0x09, 0x31,
+            0x15, (byte) 0x81, 0x25, 0x7F, 0x75, 0x08, (byte) 0x95, 0x02, (byte) 0x81, 0x06,
+            0x09, 0x38, 0x15, (byte) 0x81, 0x25, 0x7F, 0x75, 0x08, (byte) 0x95, 0x01, (byte) 0x81, 0x06,
+            (byte) 0xC0, (byte) 0xC0
     };
 
     public static volatile boolean registered;
     public static volatile boolean connected;
     public static volatile String hostName = "";
+    public static volatile String hostAddress = "";
     public static volatile String lastError = "";
     public static volatile boolean bluetoothOn;
 
@@ -93,25 +106,33 @@ public class HidService extends Service {
         @Override
         public void onAppStatusChanged(BluetoothDevice pluggedDevice, boolean isRegistered) {
             registered = isRegistered;
-            android.util.Log.i(TAG, "app registered=" + isRegistered);
             if (isRegistered) {
+                lastError = "";
                 reconnectLast();
+            } else {
+                lastError = "蓝牙键盘注册失败";
             }
         }
 
         @Override
         public void onConnectionStateChanged(BluetoothDevice device, int state) {
-            android.util.Log.i(TAG, "conn state=" + state + " dev=" + safeName(device));
             if (state == BluetoothProfile.STATE_CONNECTED) {
                 host = device;
                 connected = true;
                 retry = 0;
                 hostName = safeName(device);
+                hostAddress = device.getAddress();
+                lastError = "";
+                main.removeCallbacks(connectTimeout);
                 prefs.edit().putString(KEY_LAST_HOST, device.getAddress()).apply();
+                Ui.log("蓝牙键盘已连接 " + hostName);
             } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
                 if (device.equals(host)) {
                     connected = false;
                     host = null;
+                    hostName = "";
+                    hostAddress = "";
+                    Ui.log("蓝牙键盘已断开");
                 }
                 if (wantConnect) {
                     scheduleRetry();
@@ -147,6 +168,7 @@ public class HidService extends Service {
         public void onVirtualCableUnplug(BluetoothDevice device) {
             connected = false;
             host = null;
+            lastError = "电脑已断开蓝牙";
         }
     };
 
@@ -203,8 +225,8 @@ public class HidService extends Service {
 
     private void registerApp() {
         BluetoothHidDeviceAppSdpSettings sdp = new BluetoothHidDeviceAppSdpSettings(
-                "KeyLink Keyboard", "KeyLink HID keyboard", "KeyLink",
-                BluetoothHidDevice.SUBCLASS1_KEYBOARD, KEYBOARD_DESCRIPTOR);
+                "KeyLink Keyboard", "KeyLink HID keyboard + touchpad", "KeyLink",
+                BluetoothHidDevice.SUBCLASS1_COMBO, HID_DESCRIPTOR);
         try {
             hid.registerApp(sdp, null, null, executor, callback);
         } catch (Throwable t) {
@@ -227,10 +249,12 @@ public class HidService extends Service {
                 return;
             }
         }
+        lastError = "找不到上次的电脑，请点「连接电脑」重选";
     }
 
     private void scheduleRetry() {
         if (retry >= 3) {
+            lastError = "自动重连失败，请点「连接电脑」";
             return;
         }
         retry++;
@@ -252,19 +276,41 @@ public class HidService extends Service {
     }
 
     public Set<BluetoothDevice> bondedDevices() {
-        return adapter == null ? null : adapter.getBondedDevices();
+        try {
+            return adapter == null ? null : adapter.getBondedDevices();
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     public boolean connectTo(String address) {
         if (adapter == null || hid == null) {
-            lastError = "HID 尚未就绪";
+            lastError = "蓝牙键盘还没准备好";
             return false;
         }
-        BluetoothDevice d = adapter.getRemoteDevice(address);
-        wantConnect = true;
-        retry = 0;
-        return hid.connect(d);
+        try {
+            BluetoothDevice d = adapter.getRemoteDevice(address);
+            wantConnect = true;
+            retry = 0;
+            lastError = getString(R.string.rx_bt_connecting, safeName(d));
+            main.removeCallbacks(connectTimeout);
+            main.postDelayed(connectTimeout, 8000);
+            return hid.connect(d);
+        } catch (Throwable t) {
+            lastError = "连接失败: " + t;
+            return false;
+        }
     }
+
+    /** 8 秒还没连上就给出可执行的提示，避免一直卡在「正在连接」。 */
+    private final Runnable connectTimeout = new Runnable() {
+        @Override
+        public void run() {
+            if (!connected) {
+                lastError = getString(R.string.rx_bt_timeout);
+            }
+        }
+    };
 
     public void disconnect() {
         wantConnect = false;
@@ -292,30 +338,36 @@ public class HidService extends Service {
 
     /** 发送一次按键（按下 + 抬起）。mods 为修饰键位掩码。 */
     public boolean sendKey(final int usage, final int mods) {
-        if (hid == null || host == null) {
-            lastError = "未连接";
+        final BluetoothHidDevice d = hid;
+        final BluetoothDevice t = host;
+        if (d == null || t == null || !connected) {
+            lastError = "未连接电脑";
             return false;
         }
+        /* 修饰键（0xE0~0xE7）必须放进修饰位，放进键数组会被宿主丢弃 */
+        int bits = mods;
+        int code = usage;
+        if (code >= 0xE0 && code <= 0xE7) {
+            bits |= 1 << (code - 0xE0);
+            code = 0;
+        }
+        final byte modByte = (byte) bits;
+        final byte usageByte = (byte) code;
         keyQueue.execute(new Runnable() {
             @Override
             public void run() {
-                BluetoothHidDevice d = hid;
-                BluetoothDevice t = host;
-                if (d == null || t == null) {
-                    android.util.Log.e(TAG, "queue: no device");
-                    return;
-                }
                 try {
-                    boolean r1 = d.sendReport(t, 1, new byte[]{0, 0, 0, 0, 0, 0, 0, 0});
-                    Thread.sleep(10);
-                    boolean r2 = d.sendReport(t, 1, new byte[]{(byte) mods, 0, (byte) usage, 0, 0, 0, 0, 0});
-                    Thread.sleep(25);
-                    boolean r3 = d.sendReport(t, 1, new byte[]{0, 0, 0, 0, 0, 0, 0, 0});
-                    Thread.sleep(10);
-                    android.util.Log.i(TAG, "key usage=" + usage + " mods=" + mods
-                            + " r=" + r1 + "," + r2 + "," + r3);
+                    boolean ok = d.sendReport(t, 1,
+                            new byte[]{modByte, 0, usageByte, 0, 0, 0, 0, 0});
+                    Thread.sleep(4);
+                    d.sendReport(t, 1, new byte[]{0, 0, 0, 0, 0, 0, 0, 0});
+                    if (!ok) {
+                        lastError = "按键发送失败";
+                    } else if ("按键发送失败".equals(lastError)) {
+                        lastError = "";
+                    }
                 } catch (Throwable ex) {
-                    android.util.Log.e(TAG, "key failed", ex);
+                    lastError = "按键发送异常";
                 }
             }
         });
@@ -330,8 +382,46 @@ public class HidService extends Service {
         }
     }
 
+    private volatile int mouseButtons;
+
+    /** 触控板移动：dx/dy 相对位移，wheel 为滚轮档。 */
+    public boolean sendMouse(final int dx, final int dy, final int wheel) {
+        final BluetoothHidDevice d = hid;
+        final BluetoothDevice t = host;
+        if (d == null || t == null || !connected) {
+            lastError = "未连接设备";
+            return false;
+        }
+        keyQueue.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    d.sendReport(t, 2, new byte[]{(byte) mouseButtons,
+                            (byte) clamp(dx), (byte) clamp(dy), (byte) clamp(wheel)});
+                } catch (Throwable ex) {
+                    lastError = "鼠标发送异常";
+                }
+            }
+        });
+        return true;
+    }
+
+    /** button：1 = 左键，2 = 右键。 */
+    public boolean sendMouseButton(final int button, final boolean down) {
+        if (down) {
+            mouseButtons |= button;
+        } else {
+            mouseButtons &= ~button;
+        }
+        return sendMouse(0, 0, 0);
+    }
+
+    private static int clamp(int v) {
+        return v > 127 ? 127 : (v < -127 ? -127 : v);
+    }
+
     @SuppressLint("MissingPermission")
-    static String safeName(BluetoothDevice d) {
+    public static String safeName(BluetoothDevice d) {
         if (d == null) {
             return "";
         }
@@ -345,16 +435,16 @@ public class HidService extends Service {
 
     private Notification buildNotification() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        String channel = "kbd";
+        String channel = "hid";
         if (Build.VERSION.SDK_INT >= 26 && nm != null) {
             nm.createNotificationChannel(new NotificationChannel(
-                    channel, "KeyLink 键盘", NotificationManager.IMPORTANCE_LOW));
+                    channel, "KeyLink 蓝牙键盘", NotificationManager.IMPORTANCE_LOW));
         }
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, channel)
                 : new Notification.Builder(this);
-        return b.setContentTitle("KeyLink 键盘")
-                .setContentText("虚拟蓝牙键盘运行中")
+        return b.setContentTitle("KeyLink 蓝牙键盘")
+                .setContentText("本机以蓝牙键盘身份运行")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .build();
     }
