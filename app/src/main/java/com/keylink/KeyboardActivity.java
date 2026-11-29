@@ -83,6 +83,13 @@ public class KeyboardActivity extends AppCompatActivity {
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         w.setStatusBarColor(Color.TRANSPARENT);
         w.setNavigationBarColor(Color.TRANSPARENT);
+        // 允许铺进摄像头挖孔区，否则系统会把整个窗口从挖孔处往里挤，留下一条黑边
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = w.getAttributes();
+            lp.layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            w.setAttributes(lp);
+        }
         if (Build.VERSION.SDK_INT >= 29) {
             w.setNavigationBarDividerColor(Color.TRANSPARENT);
             w.setNavigationBarContrastEnforced(false);
@@ -90,12 +97,11 @@ public class KeyboardActivity extends AppCompatActivity {
         }
     }
 
-    /** 让内容避开手势条：只在最外层加一次内边距，避免出现双层黑边。 */
+    /** 只避开底部手势条；左右和顶部由页面里的 safe-area 处理，避免重复留白。 */
     private void applyBottomInset(View view) {
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
-            Insets bars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(bars.left, 0, bars.right, bars.bottom);
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(0, 0, 0, bars.bottom);
             return insets;
         });
     }
