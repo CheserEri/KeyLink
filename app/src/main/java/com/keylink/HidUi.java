@@ -11,7 +11,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Set;
 
@@ -169,28 +168,5 @@ final class HidUi {
             }
         });
         return row;
-    }
-
-    /** 键盘页齿轮用：把同一套面板放进弹窗。 */
-    static void showDialog(final Activity a) {
-        final androidx.appcompat.app.AlertDialog[] holder = new androidx.appcompat.app.AlertDialog[1];
-        LinearLayout panel = panel(a, () -> {
-            if (holder[0] != null) {
-                holder[0].dismiss();
-            }
-        });
-        panel.setPadding(dp(a, 20), dp(a, 8), dp(a, 20), 0);
-        holder[0] = new MaterialAlertDialogBuilder(a)
-                .setTitle(R.string.kbd_ble_title)
-                .setView(panel)
-                .setPositiveButton(R.string.rx_bt_disconnect, (d, which) -> {
-                    HidService s = HidService.get();
-                    if (s != null) {
-                        s.disconnect();
-                    }
-                })
-                .setNegativeButton(R.string.rx_bt_close, null)
-                .create();
-        holder[0].show();
     }
 }

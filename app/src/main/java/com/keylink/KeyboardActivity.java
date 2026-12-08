@@ -1,6 +1,7 @@
 package com.keylink;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,6 +13,10 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -27,6 +32,9 @@ public class KeyboardActivity extends AppCompatActivity {
     private WebView web;
     private volatile String pushedStatus = "";
     private final Handler ui = new Handler(Looper.getMainLooper());
+
+    private static final String PREFS = "keylink";
+    private static final String KEY_SPEED = "pointer_speed";
 
     /** 每秒刷一次顶部状态，反映蓝牙连接/断开。 */
     private final Runnable statusTick = new Runnable() {
@@ -57,6 +65,12 @@ public class KeyboardActivity extends AppCompatActivity {
         web.setBackgroundColor(getColor(R.color.keyboard_bg));
         applyBottomInset(web);
         web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pushSpeed();
+            }
+        });
         web.loadUrl("file:///android_asset/keyboard.html");
 
         startHidService();
@@ -122,17 +136,101 @@ public class KeyboardActivity extends AppCompatActivity {
                 + JSONObject.quote(line) + ")"));
     }
 
+    /** 触控板灵敏度：0.5x ~ 2.0x，存进偏好后立刻下发给页面。 */
+    private void pushSpeed() {
+        float s = prefs().getFloat(KEY_SPEED, 1f);
+        eval("window.setSpeed&&window.setSpeed(" + s + ")");
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences(PREFS, MODE_PRIVATE);
+    }
+
+    private void showSettings() {
+        final SharedPreferences sp = prefs();
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, pad / 2, pad, 0);
+
+        final TextView label = new TextView(this);
+        label.setTextSize(14);
+        final SeekBar bar = new SeekBar(this);
+        bar.setMax(15);
+        bar.setProgress(Math.max(0, Math.min(15, Math.round((sp.getFloat(KEY_SPEED, 1f) - 0.5f) * 10))));
+        label.setText(speedLabel(0.5f + bar.getProgress() * 0.1f));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                float s = 0.5f + progress * 0.1f;
+                label.setText(speedLabel(s));
+                sp.edit().putFloat(KEY_SPEED, s).apply();
+                eval("window.setSpeed&&window.setSpeed(" + s + ")");
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+            }
+        });
+        box.addView(label);
+        box.addView(bar);
+
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("设置")
+                .setView(box)
+                .setPositiveButton("完成", null)
+                .show();
+    }
+
+    private static String speedLabel(float s) {
+        return "触控板灵敏度：" + Math.round(s * 100) + "%";
+    }
+
     private class Bridge {
 
-        /** id 为键盘键 id，mods 为当前按下的修饰键位掩码。 */
+        /** 按下按键；id 为键盘键 id，mods 为当前修饰键位掩码。 */
         @JavascriptInterface
-        public boolean key(String id, int mods) {
+        public boolean keyDown(String id, int mods) {
             int usage = HidKeys.usageOf(id);
             if (usage < 0) {
                 return false;
             }
             HidService hid = HidService.get();
-            return hid != null && HidService.connected && hid.sendKey(usage, mods);
+            return hid != null && HidService.connected && hid.keyDown(usage, mods);
+        }
+
+        /** 松开按键。 */
+        @JavascriptInterface
+        public boolean keyUp(String id, int mods) {
+            int usage = HidKeys.usageOf(id);
+            if (usage < 0) {
+                return false;
+            }
+            HidService hid = HidService.get();
+            return hid != null && HidService.connected && hid.keyUp(usage, mods);
+        }
+
+        /** 锁定/解除修饰键后同步修饰位，让电脑端立刻跟上。 */
+        @JavascriptInterface
+        public void mods(int mods) {
+            HidService hid = HidService.get();
+            if (hid != null) {
+                hid.sendMods(mods);
+            }
+        }
+
+        /** 页面失焦、切后台时全部松开，避免电脑端卡键。 */
+        @JavascriptInterface
+        public void releaseAll() {
+            HidService hid = HidService.get();
+            if (hid != null) {
+                hid.releaseAll();
+            }
         }
 
         @JavascriptInterface
@@ -156,7 +254,7 @@ public class KeyboardActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void settings() {
-            ui.post(() -> HidUi.showDialog(KeyboardActivity.this));
+            ui.post(KeyboardActivity.this::showSettings);
         }
 
         @JavascriptInterface

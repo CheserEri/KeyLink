@@ -125,6 +125,7 @@ public class HidService extends Service {
                     host = null;
                     hostName = "";
                     hostAddress = "";
+                    releaseAll();
                     Ui.log("蓝牙键盘已断开");
                 }
                 if (wantConnect) {
@@ -161,6 +162,7 @@ public class HidService extends Service {
         public void onVirtualCableUnplug(BluetoothDevice device) {
             connected = false;
             host = null;
+            releaseAll();
             lastError = "电脑已断开蓝牙";
         }
     };
@@ -343,6 +345,7 @@ public class HidService extends Service {
         }
         connected = false;
         host = null;
+        releaseAll();
     }
 
     /** 申请可被发现，调用后系统会弹确认框。 */
@@ -357,8 +360,33 @@ public class HidService extends Service {
         }
     }
 
-    /** 发送一次按键（按下 + 抬起）。mods 为修饰键位掩码。 */
-    public boolean sendKey(final int usage, final int mods) {
+    /** 当前真正按住的普通键（HID usage），最多 6 个，先按下的排前面。 */
+    private final java.util.LinkedHashSet<Integer> heldKeys = new java.util.LinkedHashSet<>();
+
+    /** 修饰键（0xE0~0xE7）对应的修饰位，非修饰键返回 0。 */
+    private static int modBit(int usage) {
+        return usage >= 0xE0 && usage <= 0xE7 ? 1 << (usage - 0xE0) : 0;
+    }
+
+    /** 组装键盘报文：修饰位 + 所有按住的键，这样多键按下和组合键能一次下发。 */
+    private byte[] keyboardReport(int mods) {
+        byte[] r = new byte[8];
+        r[0] = (byte) mods;
+        int i = 2;
+        for (Integer code : heldKeys) {
+            if (i >= 8) {
+                break;
+            }
+            r[i++] = (byte) (int) code;
+        }
+        return r;
+    }
+
+    /**
+     * 按下按键并保持。按住不放时由宿主系统自动连发，
+     * 修饰键随同一次报文下发即可组成 Ctrl+C 这类组合键。
+     */
+    public boolean keyDown(final int usage, final int mods) {
         final BluetoothHidDevice d = hid;
         final BluetoothDevice t = host;
         if (d == null || t == null || !connected) {
@@ -366,23 +394,21 @@ public class HidService extends Service {
             return false;
         }
         /* 修饰键（0xE0~0xE7）必须放进修饰位，放进键数组会被宿主丢弃 */
-        int bits = mods;
-        int code = usage;
-        if (code >= 0xE0 && code <= 0xE7) {
-            bits |= 1 << (code - 0xE0);
-            code = 0;
-        }
-        final byte modByte = (byte) bits;
-        final byte usageByte = (byte) code;
+        final int bits = (mods | modBit(usage)) & 0xFF;
+        final int code = modBit(usage) != 0 ? 0 : usage;
         keyQueue.execute(new Runnable() {
             @Override
             public void run() {
                 try {
-                    boolean ok = d.sendReport(t, 1,
-                            new byte[]{modByte, 0, usageByte, 0, 0, 0, 0, 0});
-                    Thread.sleep(4);
-                    d.sendReport(t, 1, new byte[]{0, 0, 0, 0, 0, 0, 0, 0});
-                    if (!ok) {
+                    if (code != 0) {
+                        heldKeys.remove(code);
+                        heldKeys.add(code);
+                        /* 标准键盘报文只有 6 个键位，超出时挤掉最早按下的 */
+                        while (heldKeys.size() > 6) {
+                            heldKeys.remove(heldKeys.iterator().next());
+                        }
+                    }
+                    if (!d.sendReport(t, 1, keyboardReport(bits))) {
                         lastError = "按键发送失败";
                     } else if ("按键发送失败".equals(lastError)) {
                         lastError = "";
@@ -393,6 +419,68 @@ public class HidService extends Service {
             }
         });
         return true;
+    }
+
+    /** 松开按键，报文里保留其它仍按住的键，组合键之间可以连续敲。 */
+    public boolean keyUp(final int usage, final int mods) {
+        final BluetoothHidDevice d = hid;
+        final BluetoothDevice t = host;
+        if (d == null || t == null || !connected) {
+            return false;
+        }
+        final int bits = mods & 0xFF;
+        final int code = usage;
+        keyQueue.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    heldKeys.remove(code);
+                    d.sendReport(t, 1, keyboardReport(bits));
+                } catch (Throwable ex) {
+                    lastError = "按键发送异常";
+                }
+            }
+        });
+        return true;
+    }
+
+    /** 只同步修饰位（锁定/解除修饰键时用），不改变按住的键。 */
+    public boolean sendMods(final int mods) {
+        final BluetoothHidDevice d = hid;
+        final BluetoothDevice t = host;
+        if (d == null || t == null || !connected) {
+            return false;
+        }
+        keyQueue.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    d.sendReport(t, 1, keyboardReport(mods & 0xFF));
+                } catch (Throwable ignored) {
+                }
+            }
+        });
+        return true;
+    }
+
+    /** 松开所有键；断链或页面失焦时兜底，避免宿主设备卡键。 */
+    public void releaseAll() {
+        final BluetoothHidDevice d = hid;
+        final BluetoothDevice t = host;
+        final boolean live = d != null && t != null && connected;
+        keyQueue.execute(new Runnable() {
+            @Override
+            public void run() {
+                heldKeys.clear();
+                if (!live) {
+                    return;
+                }
+                try {
+                    d.sendReport(t, 1, new byte[8]);
+                } catch (Throwable ignored) {
+                }
+            }
+        });
     }
 
     public String localName() {

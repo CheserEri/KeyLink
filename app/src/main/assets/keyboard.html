@@ -43,44 +43,31 @@ body{background:var(--base);color:var(--txt);overflow:hidden;user-select:none;-w
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
 .bar{display:flex;align-items:center;gap:8px;padding:6px 8px 4px;flex:none}
 .badge{min-width:52px;height:28px;padding:0 10px;box-sizing:border-box;border-radius:9px;
-  display:grid;place-items:center;font-size:13px;background:var(--keyf);border:1px solid var(--edge);white-space:nowrap;margin-right:auto}
+  display:grid;place-items:center;font-size:13px;background:var(--keyf);border:1px solid var(--edge);white-space:nowrap}
+.latch{margin-right:auto;font-size:12px;font-weight:500;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tbtn{all:unset;width:34px;height:28px;border-radius:9px;display:grid;place-items:center;
   cursor:pointer;background:var(--key);box-shadow:var(--ksh)}
+.tbtn svg{width:17px;height:17px;fill:currentColor}
 .pbtn{all:unset;width:34px;height:28px;border-radius:9px;display:grid;place-items:center;cursor:pointer;background:var(--key);box-shadow:var(--ksh)}
 .pbtn svg{width:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
 .pbtn.on{background:var(--accent);color:#fff}
 .kb{flex:1;min-height:0;display:grid;grid-template-columns:repeat(73,1fr);
-  grid-template-rows:1fr .4fr repeat(5,1fr);gap:3px;position:relative;
+  grid-template-rows:1fr .4fr repeat(5,1fr);gap:3px;position:relative;touch-action:none;
   margin:0 6px 6px;padding:7px 6px;border-radius:20px;
   background:var(--panel);border:1px solid var(--edge);
   box-shadow:inset 0 1px 0 var(--hi),0 -6px 30px rgba(30,40,100,.12);
   -webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%)}
 .kb .k{animation:kin .45s var(--d,0ms) cubic-bezier(.2,.8,.2,1) backwards}
-.p67 .k.x{animation:kout .38s var(--d,0ms) cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
 .k.m67{display:none}
-.p67 .k.m67{display:flex;animation:kin .45s .25s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes kin{from{opacity:0;transform:scale(.5) translateY(8px);filter:blur(5px)}}
-@keyframes kout{to{opacity:0;transform:scale(.5) translateY(-8px);filter:blur(5px);visibility:hidden}}
-.pad{grid-area:1/61/span 4/74;position:relative;overflow:hidden;border-radius:16px;touch-action:none;visibility:hidden;opacity:0;transform-origin:100% 0;
-  background:linear-gradient(155deg,var(--key),var(--keyf));border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--hi),0 8px 24px rgba(20,30,90,.2)}
-.p67 .pad{visibility:visible;animation:pin .6s cubic-bezier(.34,1.45,.5,1) forwards}
-.po .pad{visibility:visible;animation:pout .3s ease-in forwards}
-@keyframes pin{from{opacity:0;transform:scale(.25) translate(14px,-16px);filter:blur(10px)}to{opacity:1;transform:none;filter:blur(0)}}
-@keyframes pout{from{opacity:1;transform:none}to{opacity:0;transform:scale(.25) translate(14px,-16px);filter:blur(10px)}}
-.pad::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle 70px at var(--px,50%) var(--py,50%),rgba(255,255,255,.6),transparent)}
-.pad.t::before{opacity:1}
-.pt{position:absolute;inset:0 0 30% 0;display:grid;place-items:center;text-align:center;font-weight:400;font-size:clamp(9px,2.8vh,12px);line-height:1.7;color:var(--sub);pointer-events:none;transition:opacity .3s}
-.pad.u .pt{opacity:0}
-.rp{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:1.5px solid var(--txt);opacity:.5;pointer-events:none;animation:rp .5s ease-out forwards}
-@keyframes rp{to{transform:scale(8);opacity:0}}
-.chip{grid-area:1/30/2/60;justify-self:end;align-self:center;font-size:11px;color:var(--sub);opacity:0;transition:opacity .3s .25s;pointer-events:none}
-.p67 .chip{opacity:1}
-.pk{position:absolute;left:0;right:0;bottom:0;height:30%;display:flex;border-top:1px solid var(--edge);background:linear-gradient(transparent,rgba(255,255,255,.1))}
-.mb{all:unset;flex:1;display:grid;place-items:center;font-size:clamp(9px,2.8vh,12px);color:var(--sub);cursor:pointer;transition:background .1s,color .1s}
-.mb.ml{border-right:1px solid var(--edge)}
-.mb.dn{background:var(--keyp);color:var(--txt)}
+/* 触控板：触控模式下 F9 及右侧功能键换成一块空白触控区 */
+.tpad{grid-area:1/46/3/74;display:none;place-items:center;cursor:pointer;border-radius:10px;
+  background:var(--key);border:1px dashed var(--edge);box-shadow:var(--ksh);
+  font-size:clamp(9px,2.6vh,12px);color:var(--sub);touch-action:none}
+.kb.shw .tpad{display:grid}
+.kb.shw .k.xl{display:none}
 .k{all:unset;box-sizing:border-box;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  position:relative;cursor:pointer;border-radius:7px;background:var(--key);color:var(--txt);
+  position:relative;z-index:1;cursor:pointer;border-radius:7px;background:var(--key);color:var(--txt);
   box-shadow:var(--ksh),inset 0 1px 0 var(--hi);font-size:clamp(11px,3.7vh,17px);line-height:1.1;
   transition:transform .09s,background .12s}
 .k i{font-style:normal;font-size:clamp(8px,2.5vh,11px);opacity:.55}
@@ -105,7 +92,9 @@ body{background:var(--base);color:var(--txt);overflow:hidden;user-select:none;-w
 <div class="app">
   <div class="bar">
     <span class="badge" id="badge">未连接</span>
+    <span class="latch" id="latch"></span>
     <button class="pbtn" id="pbtn" aria-label="触控板" aria-pressed="false"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="13" rx="3.5"/><path d="M6.5 11.2h7"/></svg></button>
+    <button class="tbtn" id="gear" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94a7.6 7.6 0 0 0 0-1.88l2.03-1.58-2-3.46-2.39.96a7.6 7.6 0 0 0-1.63-.94L14.84 3.5h-4l-.31 2.54c-.59.24-1.14.56-1.63.94l-2.39-.96-2 3.46 2.03 1.58a7.6 7.6 0 0 0 0 1.88L4.51 14.5l2 3.46 2.39-.96c.49.38 1.04.7 1.63.94l.31 2.54h4l.31-2.54c.59-.24 1.14-.56 1.63-.94l2.39.96 2-3.46-2.03-1.58zM12.84 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg></button>
     <button class="tbtn" id="theme" aria-label="切换明暗">◐</button>
   </div>
   <div class="kb" id="kb"></div>
@@ -116,6 +105,7 @@ body{background:var(--base);color:var(--txt);overflow:hidden;user-select:none;-w
   var dark=false; try{dark=matchMedia('(prefers-color-scheme: dark)').matches}catch(e){}
   root.dataset.theme=dark?'dark':'light';
   document.getElementById('theme').onclick=function(){root.dataset.theme=root.dataset.theme==='dark'?'light':'dark'};
+  document.getElementById('gear').onclick=function(){try{Android.settings()}catch(e){}};
 
   function k(id,main,span,sh,cls){return {id:id,main:main,span:span,sh:sh,cls:cls||''}}
   function s(n){return {sp:n}}
@@ -139,14 +129,14 @@ body{background:var(--base);color:var(--txt);overflow:hidden;user-select:none;-w
     k('alt','Alt',5,0,'f'),k('win','Win',5,0,'f'),k('menu','Menu',5,0,'f'),k('ctrl','Ctrl',5,0,'f'),s(1),
     k('left','←',4),k('down','↓',4),k('right','→',4)]);
 
-  var shapeOf={}, total=0, xi=0;
+  var shapeOf={}, total=0;
   R.forEach(function(row,ri){
     var c=1;
     row.forEach(function(it){
       if(it.sp){c+=it.sp; return}
       if(!/m67/.test(it.cls))total++;
-      var b=document.createElement('button'); var x=(ri===0&&it.id!=='esc'&&it.id!=='del')||((ri===1||ri===2)&&c>=62);
-      b.className='k '+it.cls+(x?' x':''); if(x)b.style.setProperty('--d',(xi++*14)+'ms');
+      var b=document.createElement('button');
+      b.className='k '+it.cls+(ri===0&&c>=46?' xl':'');
       b.style.gridArea=(ri?ri+2:1)+'/'+c+'/auto/span '+it.span;
       b.dataset.id=it.id; b.setAttribute('aria-label',it.main||it.id);
       if(it.sh){b.innerHTML='<i></i><span></span>'; b.firstChild.textContent=it.sh; shapeOf[it.id]=it.sh}
@@ -157,12 +147,15 @@ body{background:var(--base);color:var(--txt);overflow:hidden;user-select:none;-w
     });
   });
 
-  var sh=false, caps=false, ctrl=false, alt=false, win=false, cur=null, timer=null;
+  var sh=false, caps=false, ctrl=false, alt=false, win=false;
+  /* 点一下就切换状态的键：修饰键 + 大写锁 */
+  var MODS={ctrl:1,shift:1,alt:1,win:1,caps:1};
   function buzz(){try{navigator.vibrate&&navigator.vibrate(5)}catch(e){}}
+  /* 修饰位：bit0 Ctrl，bit1 Shift，bit2 Alt，bit3 Win */
   function modsOf(id){
     var m=0;
     if(ctrl)m|=1;
-    if(sh||(caps&&/[a-z]/.test(id)))m|=2;
+    if(sh||(caps&&/^[a-z]$/.test(id||'')))m|=2;
     if(alt)m|=4;
     if(win)m|=8;
     return m;
@@ -170,13 +163,14 @@ body{background:var(--base);color:var(--txt);overflow:hidden;user-select:none;-w
   function sync(){
     var up=caps!==sh;
     kb.querySelectorAll('.k').forEach(function(b){
-      if(b.dataset.l){b.textContent=up?b.dataset.id.toUpperCase():b.dataset.id}
-      if(b.dataset.id==='shift')b.classList.toggle('on',sh);
-      if(b.dataset.id==='caps')b.classList.toggle('on',caps);
-      if(b.dataset.id==='ctrl')b.classList.toggle('on',ctrl);
-      if(b.dataset.id==='alt')b.classList.toggle('on',alt);
-      if(b.dataset.id==='win')b.classList.toggle('on',win);
+      var id=b.dataset.id;
+      if(b.dataset.l){b.textContent=up?id.toUpperCase():id}
+      if(!MODS[id])return;
+      var on=id==='shift'?sh:id==='caps'?caps:id==='ctrl'?ctrl:id==='alt'?alt:win;
+      b.classList.toggle('on',on); b.setAttribute('aria-pressed',on?'true':'false');
     });
+    var lab=[]; if(ctrl)lab.push('Ctrl'); if(sh)lab.push('Shift'); if(alt)lab.push('Alt'); if(win)lab.push('Win');
+    document.getElementById('latch').textContent=lab.join(' + ');
   }
   function upStatus(s){
     s=s||'';
@@ -186,97 +180,170 @@ body{background:var(--base);color:var(--txt);overflow:hidden;user-select:none;-w
     else badge.textContent='注册中';
   }
 
-  /* 修饰键单点：550ms 内没接下一个键，就当单独按了一下这个修饰键 */
-  var modTimer=null, modPending=null;
-  function clearModTimer(){if(modTimer){clearTimeout(modTimer); modTimer=null} modPending=null}
-  function modTap(name,on,off){
-    clearModTimer(); if(!on)return;
-    modPending={name:name,off:off};
-    modTimer=setTimeout(function(){
-      var p=modPending; modPending=null; modTimer=null; if(!p)return;
-      try{Android.key(p.name,0)}catch(e){}
-      p.off(); sync();
-    },550);
+  /* 修饰键：点一下锁定，可以连续敲 Ctrl+C、Ctrl+V 等组合键；再点一下解除。
+     Shift 只对下一个键生效，组合键发完自动松开。 */
+  function tapMod(id){
+    if(id==='shift')sh=!sh;
+    else if(id==='caps')caps=!caps;
+    else if(id==='ctrl')ctrl=!ctrl;
+    else if(id==='alt')alt=!alt;
+    else if(id==='win')win=!win;
+    sync();
+    /* 立刻把修饰位同步给电脑，避免解除锁定后仍残留组合键状态 */
+    try{Android.mods(modsOf(''))}catch(e){}
   }
 
-  function act(id){
-    if(id==='shift'){sh=!sh; return modTap('shift',sh,function(){sh=false;})}
-    if(id==='caps'){caps=!caps; return sync()}
-    if(id==='ctrl'){ctrl=!ctrl; return modTap('ctrl',ctrl,function(){ctrl=false;})}
-    if(id==='alt'){alt=!alt; return modTap('alt',alt,function(){alt=false;})}
-    if(id==='win'){win=!win; return modTap('win',win,function(){win=false;})}
-    clearModTimer();
+  function keyDown(el){
+    var id=el.dataset.id;
+    if(MODS[id]){tapMod(id); return}
     var ok=false;
-    try{ok=Android.key(id, modsOf(id))}catch(e){}
-    if(!ok){ badge.textContent='未连接'; return }
+    try{ok=Android.keyDown(id, modsOf(id))}catch(e){}
+    if(!ok){badge.textContent='未连接'; return}
+    el.classList.add('dn');
     if(sh){sh=false; sync()}
   }
-  var rep={bksp:1,del:1,left:1,right:1,up:1,down:1};
-  function release(){
-    if(cur){cur.classList.remove('dn'); cur=null}
-    clearTimeout(timer);
+  function keyUp(el){
+    var id=el.dataset.id;
+    if(MODS[id])return;
+    el.classList.remove('dn');
+    try{Android.keyUp(id, modsOf(id))}catch(e){}
   }
-  kb.addEventListener('pointerdown',function(e){
-    var b=e.target.closest('.k'); if(!b)return;
-    e.preventDefault(); release(); cur=b; b.classList.add('dn'); buzz();
-    var id=b.dataset.id; act(id);
-    if(rep[id])timer=setTimeout(function r(){act(id); timer=setTimeout(r,55)},420);
-  });
-  addEventListener('pointerup',release); addEventListener('pointercancel',release);
-  kb.addEventListener('contextmenu',function(e){e.preventDefault()});
+  function allUp(){
+    Object.keys(ptr).forEach(function(pid){
+      var p=ptr[pid]; delete ptr[pid];
+      if(p.mode==='key'||p.mode==='maybe')keyUp(p.el);
+      if(p.held)mbtn(1,false);
+    });
+    seq=null;
+    try{Android.releaseAll()}catch(e){}
+  }
 
-  /* ---- 触控板：真的发 HID 鼠标报文 ---- */
-  var chip=document.createElement('div'); chip.className='chip'; chip.textContent='67 键 · 触控板模式'; kb.appendChild(chip);
-  var pad=document.createElement('div'); pad.className='pad';
-  pad.innerHTML='<b class="pt">拖动移动鼠标<br>双指上下滚动<br>轻点一下=左键</b><div class="pk"><button class="mb ml" aria-label="鼠标左键">左键</button><button class="mb mr" aria-label="鼠标右键">右键</button></div>';
-  kb.appendChild(pad);
-  var pb=document.getElementById('pbtn'), pts={}, ax=0, ay=0, mv=0, t0=0, lastMove=0;
-  function np(){return Object.keys(pts).length}
-  function glow(e){var r=pad.getBoundingClientRect(); pad.style.setProperty('--px',(e.clientX-r.left)+'px'); pad.style.setProperty('--py',(e.clientY-r.top)+'px')}
-  function ripple(e){var r=pad.getBoundingClientRect(),d=document.createElement('i'); d.className='rp'; d.style.left=(e.clientX-r.left)+'px'; d.style.top=(e.clientY-r.top)+'px'; pad.appendChild(d); setTimeout(function(){d.remove()},500)}
   function mouse(dx,dy,w){ if(!dx&&!dy&&!w)return; try{Android.mouse(dx|0,dy|0,w|0)}catch(e){} }
   /* 空报文：只为唤醒蓝牙链路，不动指针 */
   function warm(){ try{Android.mouse(0,0,0)}catch(e){} }
   function mbtn(b,down){ try{Android.mouseBtn(b,!!down)}catch(e){} }
-  pb.onclick=function(){
-    var on=!kb.classList.contains('p67'); buzz(); pb.classList.toggle('on',on); pb.setAttribute('aria-pressed',on);
-    badge.textContent=on?'触控板':'已连接'; pts={}; pad.classList.remove('t');
-    if(on){kb.classList.remove('po'); kb.classList.add('p67'); pad.classList.remove('u')}
-    else{kb.classList.remove('p67'); kb.classList.add('po'); setTimeout(function(){kb.classList.remove('po')},320)}
-  };
-  pad.addEventListener('pointerdown',function(e){
-    if(e.target.closest('.mb'))return; e.preventDefault(); pad.setPointerCapture(e.pointerId);
-    warm();
-    pts[e.pointerId]={x:e.clientX,y:e.clientY};
-    pad.classList.add('t','u'); glow(e); if(np()===1){mv=0; t0=Date.now(); ax=ay=0}
+
+  /* 任意位置滑动都是触控板，轻点/按住按键照常打字：
+     按下后位移超过 10px 才判定为滑动，不会误输入字符。 */
+  var ptr={}, ax=0, ay=0, lastMove=0, speed=1, lastTap=0, seq=null;
+  var GRID_MOVE=10;
+  /* 灵敏度由设置里的滑块下发（0.5 ~ 2.0） */
+  window.setSpeed=function(v){v=+v; if(v>0)speed=v};
+
+  /* 触控板按住左键拖拽：双击后的第二击、或长按不动 400ms 都会按下左键 */
+  function pressDrag(p){ if(p.held)return; p.held=true; mbtn(1,true) }
+  function rclick(){ mbtn(2,true); setTimeout(function(){mbtn(2,false)},30) }
+
+  function dragCount(){ var n=0,p; for(p in ptr)if(ptr[p].mode==='drag')n++; return n }
+  function beginDrag(p,x,y){
+    p.mode='drag'; p.x=x; p.y=y; ax=ay=0; warm();
+  }
+
+  kb.addEventListener('pointerdown',function(e){
+    e.preventDefault();
+    var tp=e.target.closest('.tpad');
+    var el=e.target.closest('.k');
+    if(el&&MODS[el.dataset.id]){buzz(); tapMod(el.dataset.id); return}
+    var p={mode:'maybe',el:el,sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY};
+    if(tp){
+      p.pad=true; p.dbl=Date.now()-lastTap<400; el=null;
+      /* 记一次触控板手势序列：几指、总位移、是否已触发三指手势 */
+      if(!seq)seq={t0:Date.now(),n:0,moved:0,ids:{}};
+      seq.ids[e.pointerId]=1;
+      var cnt=Object.keys(seq.ids).length; if(cnt>seq.n)seq.n=cnt;
+    }
+    ptr[e.pointerId]=p; buzz();
+    if(!el){
+      beginDrag(p,e.clientX,e.clientY);
+      if(p.pad){
+        if(p.dbl)pressDrag(p);
+        else p.timer=setTimeout(function(){
+          if(p.mode!=='drag'||p.held)return;
+          if(seq&&seq.n>=2)return;
+          if(Math.hypot(p.x-p.sx,p.y-p.sy)>=GRID_MOVE)return;
+          pressDrag(p);
+        },400);
+      }
+      return;
+    }
+    /* 按住 500ms 且没滑动就当成按键长按，之后由电脑自动连发 */
+    p.timer=setTimeout(function(){
+      if(p.mode!=='maybe')return;
+      p.mode='key'; p.timer=null; keyDown(el);
+    },500);
   });
-  pad.addEventListener('pointermove',function(e){
-    var p=pts[e.pointerId]; if(!p)return;
-    var dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY; glow(e); mv+=Math.abs(dx)+Math.abs(dy);
-    var n=np();
-    if(n>1){ if(Math.abs(dy)>=3)mouse(0,0,dy>0?1:-1); return }
+
+  kb.addEventListener('pointermove',function(e){
+    var p=ptr[e.pointerId]; if(!p)return;
+    if(p.mode==='maybe'){
+      if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<GRID_MOVE)return;
+      clearTimeout(p.timer); beginDrag(p,e.clientX,e.clientY); return;
+    }
+    /* 已经按下按键后仍在滑动：松掉这个键，改成拖指针 */
+    if(p.mode==='key'){
+      if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<GRID_MOVE)return;
+      keyUp(p.el); beginDrag(p,e.clientX,e.clientY); return;
+    }
+    if(p.mode!=='drag')return;
+    /* 触控板上移动了就不再触发长按拖拽 */
+    if(p.pad&&p.timer&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>=GRID_MOVE){clearTimeout(p.timer); p.timer=null}
+    var dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+    if(p.pad&&seq)seq.moved+=Math.abs(dx)+Math.abs(dy);
+    if(dragCount()>1){ if(Math.abs(dy)>=3)mouse(0,0,dy>0?1:-1); return }
     var f=1+Math.min(Math.hypot(dx,dy)/6,2);
-    ax+=dx*f; ay+=dy*f;
+    ax+=dx*f*speed; ay+=dy*f*speed;
     var sx=ax|0, sy=ay|0;
     /* 限流：一帧最多发一次，避免报文堆积造成指针抖动 */
     var now=Date.now();
     if((sx||sy)&&now-lastMove>=8){ ax-=sx; ay-=sy; lastMove=now; mouse(sx,sy,0) }
   });
-  function pend(e){
-    if(!pts[e.pointerId])return; delete pts[e.pointerId];
-    if(!np()){pad.classList.remove('t'); if(mv<4&&Date.now()-t0<220){buzz(); ripple(e); mbtn(1,true); setTimeout(function(){mbtn(1,false)},30)}}
+
+  function endPointer(e,cancelled){
+    var p=ptr[e.pointerId]; if(!p)return;
+    delete ptr[e.pointerId];
+    if(p.mode==='maybe'){
+      clearTimeout(p.timer);
+      /* 快速点按：按下就抬起，直接当作一次按键输入；被系统取消则不输入 */
+      if(!cancelled&&p.el){ keyDown(p.el); keyUp(p.el) }
+      return;
+    }
+    if(p.mode==='key'){ keyUp(p.el); return }
+    /* 触控板：拖拽中松手=松开左键；单指轻点=左键；双指轻点=右键 */
+    if(p.pad){
+      if(p.timer){clearTimeout(p.timer); p.timer=null}
+      var multi=false, quick=false, s=seq;
+      if(s&&s.ids[e.pointerId]){
+        delete s.ids[e.pointerId];
+        multi=s.n>=2;
+        if(!Object.keys(s.ids).length){
+          seq=null;
+          quick=!cancelled&&s.n===2&&Date.now()-s.t0<350&&s.moved<24;
+        }
+      }
+      if(p.held){ mbtn(1,false); return }
+      if(quick){ rclick(); return }
+      if(!multi&&!cancelled&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<GRID_MOVE){
+        mbtn(1,true); setTimeout(function(){mbtn(1,false)},30); lastTap=Date.now();
+      }
+    }
   }
-  pad.addEventListener('pointerup',pend); pad.addEventListener('pointercancel',pend);
-  var bl=pad.querySelector('.ml'), br=pad.querySelector('.mr'), held={};
-  function hold(b,down){
-    bl.classList.toggle('dn',b===1&&down); br.classList.toggle('dn',b===2&&down);
-    if(down){ if(held[b])return; held[b]=1; mbtn(b,true) }
-    else { if(!held[b])return; delete held[b]; mbtn(b,false) }
-  }
-  bl.addEventListener('pointerdown',function(e){e.preventDefault(); buzz(); hold(1,true)});
-  br.addEventListener('pointerdown',function(e){e.preventDefault(); buzz(); hold(2,true)});
-  addEventListener('pointerup',function(){hold(1,false); hold(2,false)});
-  addEventListener('pointercancel',function(){hold(1,false); hold(2,false)});
+  addEventListener('pointerup',function(e){endPointer(e,false)});
+  addEventListener('pointercancel',function(e){endPointer(e,true)});
+  addEventListener('blur',allUp);
+  document.addEventListener('visibilitychange',function(){if(document.hidden)allUp()});
+  kb.addEventListener('contextmenu',function(e){e.preventDefault()});
+
+  /* 顶栏按钮：开关鼠标左右键 */
+  var pb=document.getElementById('pbtn');
+  pb.onclick=function(){
+    var on=!kb.classList.contains('shw'); buzz();
+    kb.classList.toggle('shw',on); pb.classList.toggle('on',on);
+    pb.setAttribute('aria-pressed',on?'true':'false');
+  };
+  /* 触控模式：F9 及右侧功能键换成空白触控区，轻点=左键，滑动=控制指针 */
+  var tpad=document.createElement('div');
+  tpad.className='tpad'; tpad.textContent='触控板';
+  kb.appendChild(tpad);
 
   window.updateStatus=function(s){upStatus(s)};
   try{ window.updateStatus(Android.statusText()) }catch(e){}
